@@ -1,0 +1,494 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% =========================================================
+% Rapport TP5 - SonarQube Cloud et GitHub Actions
+% Compilation : pdflatex rapport-tp-sonarqube.tex
+% Les captures PNG sont à placer dans le dossier captures/
+% =========================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{tcolorbox}
+\usepackage{titlesec}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  urlcolor=blue!60!black,
+  citecolor=blue!50!black,
+  pdftitle={TP5 -- Analyse de la qualité du code avec SonarQube et GitHub Actions},
+  pdfauthor={Zakaria Elhaddouchi}
+}
+
+\setstretch{1.15}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.2cm}
+\setlist[enumerate]{leftmargin=1.2cm}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{DevOps \& MLOps}
+\fancyhead[R]{TP5 -- SonarQube}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\definecolor{codebg}{RGB}{247,248,250}
+\definecolor{codeframe}{RGB}{210,215,222}
+\definecolor{darkblue}{RGB}{25,55,95}
+\definecolor{placeholderbg}{RGB}{250,247,235}
+
+\lstdefinestyle{code}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!55!black},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  stepnumber=1,
+  numbersep=8pt,
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{codeframe},
+  tabsize=4,
+  columns=fullflexible
+}
+\lstdefinelanguage{yaml}{
+  keywords={true,false,null,yes,no},
+  sensitive=false,
+  comment=[l]{\#},
+  morestring=[b]',
+  morestring=[b]"
+}
+\lstset{style=code}
+
+% Insère une capture si le fichier existe, sinon un cadre explicatif.
+% Exemple : \InsertCapture{01-depot-github.png}{Dépôt GitHub}{fig:depot}
+\newcommand{\InsertCapture}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#1}{%
+      \includegraphics[width=0.96\textwidth,height=0.68\textheight,keepaspectratio]{#1}%
+    }{%
+    \IfFileExists{captures/#1}{%
+      \includegraphics[width=0.96\textwidth,height=0.68\textheight,keepaspectratio]{captures/#1}%
+    }{%
+      \begin{tcolorbox}[colback=placeholderbg,colframe=orange!65!black,
+        width=0.96\textwidth,height=5.0cm,valign=center]
+        \centering
+        {\Large\bfseries Capture à ajouter}\\[0.4cm]
+        Fichier attendu : \texttt{captures/#1}\\[0.2cm]
+        \small #2
+      \end{tcolorbox}
+    }}
+    \caption{#2}
+    \label{#3}
+  \end{figure}
+}
+
+\newcommand{\TODO}[1]{\textcolor{red!70!black}{\textbf{[À compléter après vérification : #1]}}}
+
+\begin{document}
+
+% =========================================================
+% PAGE DE GARDE
+% =========================================================
+\begin{titlepage}
+  \centering
+  \vspace*{1.0cm}
+  {\Large \textbf{Rapport de travaux pratiques}}\\[0.7cm]
+  {\color{darkblue}\rule{\textwidth}{1.2pt}}\\[0.7cm]
+  {\Huge\bfseries TP5}\\[0.35cm]
+  {\LARGE\bfseries Analyse de la qualité du code}\\[0.15cm]
+  {\LARGE\bfseries avec SonarQube Cloud et GitHub Actions}\\[0.7cm]
+  {\color{darkblue}\rule{\textwidth}{1.2pt}}\\[1.4cm]
+
+  \begin{tcolorbox}[colback=blue!3,colframe=darkblue,width=0.88\textwidth]
+    \centering
+    \Large\textbf{Module : DevOps \& MLOps}\\[0.5cm]
+    \large
+    \textbf{Réalisé par :} Zakaria Elhaddouchi\\[0.25cm]
+    \textbf{Encadré par :} Pr. Ali Al Hbchi
+  \end{tcolorbox}
+
+  \vfill
+  {\large Année universitaire : 2026--2027}\\[0.25cm]
+  {\large Date de réalisation : 07 décembre 2026}\\[0.8cm]
+\end{titlepage}
+
+\pagenumbering{roman}
+\tableofcontents
+\listoffigures
+\clearpage
+\pagenumbering{arabic}
+
+% =========================================================
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+
+Ce TP porte sur l'intégration de l'analyse statique de code dans une chaîne
+d'intégration continue. Le projet utilise Python et Pytest pour les tests
+unitaires, GitHub pour la gestion du code et des Pull Requests, GitHub Actions
+pour l'automatisation du pipeline, et SonarQube Cloud pour l'analyse de la
+qualité du code.
+
+La démarche consiste à installer et tester la première version du projet,
+à associer le dépôt à SonarQube Cloud, à configurer le secret d'analyse et le
+workflow GitHub Actions, puis à relever les résultats visibles sur le tableau
+de bord SonarQube.
+
+\textbf{Important :} les chiffres et statuts ci-dessous proviennent des
+captures disponibles. Les captures absentes sont signalées par un cadre
+d'information. Aucun état non observé n'est présenté comme acquis.
+
+\chapter{Introduction}
+
+La qualité du code est un élément essentiel d'un projet logiciel. Un programme
+peut fonctionner dans plusieurs cas de test tout en contenant des défauts
+potentiels, des duplications, des problèmes de sécurité ou du code difficile
+à maintenir. Il est donc utile de combiner les tests unitaires avec une analyse
+statique automatisée.
+
+L'objectif de ce TP est de mettre en place une chaîne CI qui exécute les tests
+Python, génère un rapport de couverture et transmet ce rapport à SonarQube Cloud.
+Le résultat de l'analyse est contrôlé par un Quality Gate. Une Pull Request
+permet ensuite de vérifier les changements avant leur intégration dans la
+branche principale.
+
+\section{Objectifs du TP}
+
+\begin{itemize}
+  \item Créer un dépôt GitHub contenant un petit projet Python.
+  \item Configurer un projet SonarQube Cloud associé au dépôt.
+  \item Automatiser les tests et l'analyse de qualité avec GitHub Actions.
+  \item Générer et importer le rapport de couverture \texttt{coverage.xml}.
+  \item Identifier les problèmes présents dans le nouveau code.
+  \item Corriger les problèmes de maintenabilité et ajouter des tests.
+  \item Comparer les résultats avant et après correction.
+  \item Utiliser une Pull Request et protéger la branche principale.
+\end{itemize}
+
+\section{Environnement technique}
+
+\begin{longtable}{p{4cm}p{10cm}}
+\toprule
+\textbf{Outil / technologie} & \textbf{Utilisation} \\
+\midrule
+Python 3.11 & Langage utilisé pour l'application et les tests.\\
+Pytest & Exécution des tests unitaires.\\
+pytest-cov & Mesure de la couverture et génération de \texttt{coverage.xml}.\\
+Git et GitHub & Versionnement, hébergement du dépôt et Pull Requests.\\
+GitHub Actions & Exécution automatisée du pipeline CI.\\
+SonarQube Cloud & Analyse statique, métriques et Quality Gate.\\
+Windows / CMD & Environnement local de réalisation.\\
+\bottomrule
+\end{longtable}
+
+\chapter{Création du dépôt et structure du projet}
+
+\section{Dépôt GitHub}
+
+Le projet est hébergé sur GitHub à l'adresse suivante :
+
+\begin{center}
+\url{https://github.com/Eng-ZAKARIAE-AI/sonarqube-ci-tp-}
+\end{center}
+
+Le dépôt contient notamment les répertoires \texttt{src}, \texttt{tests} et
+\texttt{.github/workflows}, ainsi que les fichiers de configuration
+\texttt{requirements.txt}, \texttt{sonar-project.properties} et
+\texttt{Dockerfile}. La structure exacte doit être synchronisée avec la version
+finale du dépôt au moment de la remise.
+
+\InsertCapture{01-depot-github.png}{Page d'accueil du dépôt GitHub et lien du projet}{fig:depot}
+
+\section{Arborescence}
+
+L'arborescence cible du TP est la suivante. Les fichiers supplémentaires
+présents dans le dépôt, comme \texttt{Dockerfile} ou \texttt{taf.md}, peuvent
+être conservés s'ils sont utilisés et documentés.
+
+\begin{lstlisting}
+sonarqube-ci-tp-/
+|-- .github/
+|   `-- workflows/
+|       `-- ci.yml
+|-- src/
+|   |-- __init__.py
+|   `-- calculator.py
+|-- tests/
+|   `-- test_calculator.py
+|-- rapport/
+|   `-- captures PNG du rapport
+|-- requirements.txt
+|-- sonar-project.properties
+|-- .gitignore
+|-- Dockerfile
+|-- README.md
+`-- taf.md
+\end{lstlisting}
+
+\section{Dépendances}
+
+Le fichier \texttt{requirements.txt} contient les dépendances nécessaires aux
+tests et à la couverture. Exemple :
+
+\begin{lstlisting}
+pytest
+pytest-cov
+\end{lstlisting}
+
+Installation et exécution locale :
+
+\begin{lstlisting}[language=bash]
+python -m pip install -r requirements.txt
+python -m pytest -v
+python -m pytest --cov=src --cov-branch \
+  --cov-report=term-missing \
+  --cov-report=xml:coverage.xml
+\end{lstlisting}
+
+La première version du projet contient quatre tests pour les opérations
+d'addition, de soustraction, de division et de division par zéro. La capture
+montrée ci-dessous confirme que les quatre tests sont réussis.
+
+\InsertCapture{02-tests-initiaux.png}{Exécution locale des tests initiaux avec Pytest}{fig:tests-initiaux}
+
+\chapter{Configuration de SonarQube Cloud}
+
+\section{Création et association du projet}
+
+SonarQube Cloud est utilisé comme service d'analyse statique hébergé. Le compte
+est associé à GitHub, puis le dépôt du TP est importé dans l'organisation
+SonarQube. La méthode d'analyse retenue pour le TP est GitHub Actions.
+
+L'analyse automatique doit être désactivée lorsque l'analyse est effectuée
+par le pipeline CI, afin d'éviter de faire fonctionner deux méthodes d'analyse
+en parallèle.
+
+\InsertCapture{03-sonar-projet.png.png}{Projet SonarQube Cloud associé au dépôt GitHub}{fig:sonar-projet}
+
+\section{Identifiants et fichier de configuration}
+
+Les identifiants de projet et d'organisation sont définis dans
+\texttt{sonar-project.properties}. La configuration locale du projet doit
+conserver les valeurs exactes affichées par SonarQube Cloud.
+
+\begin{lstlisting}
+sonar.projectKey=sonarqube-ci-tp
+sonar.organization=eng-zakariae-ai
+
+sonar.projectName=sonarqube-ci-tp-
+sonar.sources=src
+sonar.tests=tests
+
+sonar.python.version=3.11
+sonar.sourceEncoding=UTF-8
+
+sonar.python.coverage.reportPaths=coverage.xml
+
+sonar.qualitygate.wait=true
+sonar.qualitygate.timeout=300
+\end{lstlisting}
+
+Le fichier du dépôt doit être vérifié avant la remise. En particulier,
+\texttt{sonar.projectKey} et \texttt{sonar.organization} doivent correspondre
+exactement aux clés fournies par le compte SonarQube.
+
+\section{Gestion du token}
+
+Un token d'analyse est créé depuis les paramètres de sécurité du compte
+SonarQube. Il est enregistré dans GitHub sous la forme d'un secret de dépôt
+nommé \texttt{SONAR\_TOKEN}, dans
+\texttt{Settings > Secrets and variables > Actions}.
+
+Le token ne doit jamais être écrit en clair dans le dépôt, dans le fichier
+YAML, dans le rapport PDF ou dans une capture d'écran. La capture éventuelle
+doit montrer uniquement le nom du secret et masquer sa valeur.
+
+\InsertCapture{04-github-secret.png}{Secret SONAR\_TOKEN enregistré dans GitHub (valeur masquée)}{fig:secret}
+
+\chapter{Pipeline d'intégration continue}
+
+\section{Principe du workflow}
+
+Le workflow est déclenché par un push sur la branche \texttt{main} et par
+l'ouverture, la mise à jour ou la réouverture d'une Pull Request ciblant
+\texttt{main}. Le job s'exécute sur un environnement Ubuntu et réalise les
+opérations suivantes :
+
+\begin{enumerate}
+  \item Récupération du dépôt avec Checkout.
+  \item Installation de Python 3.11.
+  \item Installation des dépendances.
+  \item Exécution des tests Pytest et génération de la couverture.
+  \item Mise en cache des composants SonarQube.
+  \item Analyse du code avec l'action SonarQube Scan.
+  \item Attente du verdict du Quality Gate.
+\end{enumerate}
+
+\section{Fichier GitHub Actions}
+
+Le dépôt contient le workflow sous un nom particulier, actuellement
+\texttt{ci-with-scret-conf.yml}. La capture GitHub affiche l'exécution nommée
+« Build and analyze » sur la branche principale. Les étapes visibles correspondent
+à la récupération du dépôt, l'installation de Python, les tests et l'analyse
+SonarQube.
+
+\begin{lstlisting}[language=yaml]
+name: CI - Tests et SonarQube
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-check:
+    name: Tests et analyse qualite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Run tests with coverage
+        run: |
+          python -m pytest -v \
+            --cov=src \
+            --cov-branch \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.sonar/cache
+          key: \${{ runner.os }}-sonar
+          restore-keys: \${{ runner.os }}-sonar
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          SONAR_TOKEN: \${{ secrets.SONAR_TOKEN }}
+\end{lstlisting}
+
+\textbf{Note :} le sujet fourni utilise des références d'actions épinglées
+sur des versions précises. Pour une utilisation plus robuste, il est possible
+d'épingler les actions sur des SHA vérifiés. Le fichier réellement présent
+dans le dépôt fait foi pour les captures et la description finale.
+
+\section{Exécution CI}
+
+Après un commit et un push, l'onglet Actions de GitHub permet de consulter
+l'exécution du workflow, ses étapes et les journaux. La réussite de l'étape
+Pytest ne garantit pas à elle seule la réussite de l'analyse SonarQube.
+
+\InsertCapture{05-github-actions-main.png}{Exécution du workflow CI sur la branche principale}{fig:ci-main}
+
+\InsertCapture{06-github-actions-main.png.png}{Résumé de l'exécution « Build and analyze » sur GitHub Actions}{fig:ci-logs}
+
+\chapter{Analyse initiale du tableau de bord}
+
+\section{Métriques à relever}
+
+Après la première analyse, le tableau de bord SonarQube permet de consulter
+les indicateurs suivants. Les valeurs doivent être reportées à partir du
+tableau de bord réellement obtenu.
+
+\begin{longtable}{p{4cm}p{3cm}p{7cm}}
+\toprule
+\textbf{Indicateur} & \textbf{Valeur observée} & \textbf{Interprétation} \\
+\midrule
+Quality Gate & Failed & Une condition du Quality Gate n'est pas satisfaite.\\
+Reliability & Non visible & La capture ne permet pas de relever cette note avec certitude.\\
+Security & C & La partie sécurité indique une alerte de niveau moyen.\\
+Maintainability & Non visible & La note complète n'est pas lisible dans la capture disponible.\\
+Coverage & 50\,\% & Couverture globale du code affichée par SonarQube.\\
+Duplications & 0\,\% & Aucun code dupliqué n'est affiché dans le tableau de bord.\\
+Issues & 1 & Une issue ouverte/confirmée est visible sur cette vue.\\
+\bottomrule
+\end{longtable}
+
+\InsertCapture{07-dashboard-initial.png}{Tableau de bord SonarQube avant l'introduction des anomalies}{fig:dashboard-initial}
+
+\section{Interprétation}
+
+La vue affichée présente le projet comme public, sans tags, avec 90 lignes
+de code analysées et quatre avertissements d'analyse. Le tableau de bord
+confirme un Quality Gate en état \texttt{Failed}, ainsi qu'une issue, une
+duplication de 0\,\% et une couverture globale de 50\,\%. Cette capture constitue
+donc le résultat initial observé et non une prévision.
+
+Les métriques fournissent une vue d'ensemble de la qualité du code. Il faut
+distinguer les mesures portant sur l'ensemble du code (\textit{Overall Code})
+de celles qui concernent uniquement les changements récents
+(\textit{New Code}). Pour une Pull Request, SonarQube compare les modifications
+à la branche cible configurée, ici \texttt{main}.
+
+\chapter{Code source initial et limites de l'analyse observée}
+
+\section{Code testé}
+
+La première version du projet ne contient pas de module \texttt{reporting.py}.
+Elle fournit les opérations de calcul dans \texttt{src/calculator.py} :
+
+\begin{lstlisting}[language=Python]
+def add(a: float, b: float) -> float:
+    return a + b
+
+def subtract(a: float, b: float) -> float:
+    return a - b
+
+def divide(a: float, b: float) -> float:
+    if b == 0:
+        raise ValueError("Division par zero impossible.")
+    return a / b
+\end{lstlisting}
+
+\section{État constaté}
+
+Les captures disponibles prouvent l'installation locale de Python et Pytest,
+l'association du dépôt avec SonarQube, le stockage du secret
+\texttt{SONAR\_TOKEN}, l'exécution du workflow GitHub Actions et un tableau
+de bord initial refusé. Les captures d'une Pull Request, d'une correction du
+code, d'une nouvelle exécution après correction et d'une validation du Quality
+Gate ne sont pas présentes. Elles ne doivent donc pas être décrites comme
+réalisées dans ce rapport.
+
+\end{document}
