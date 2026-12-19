@@ -1,0 +1,45 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/aerospike/aerospike-original.svg" type="image/x-icon" />
+  <title>Zakariae El Haddouchi | Portfolio 3D</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { min-height: 100vh; display: flex; justify-content: center; align-items: center; background: radial-gradient(circle at top left, #1e1b4b, #090d16 70%); overflow: hidden; perspective: 1200px; color: #fff; }
+    .bg-orb { position: absolute; border-radius: 50%; filter: blur(90px); z-index: 0; opacity: 0.6; }
+    .orb-1 { width: 350px; height: 350px; background: #6366f1; top: 10%; left: 20%; }
+    .orb-2 { width: 300px; height: 300px; background: #ec4899; bottom: 10%; right: 20%; }
+    .card { width: 410px; padding: 45px 35px; border-radius: 24px; background: rgba(255, 255, 255, 0.06); backdrop-filter: blur(18px); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6); transform-style: preserve-3d; transition: transform 0.15s ease-out; text-align: center; position: relative; overflow: hidden; z-index: 1; }
+    .glare { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .badge { display: inline-block; padding: 6px 16px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; background: rgba(99, 102, 241, 0.25); border: 1px solid rgba(129, 140, 248, 0.4); color: #c7d2fe; transform: translateZ(35px); margin-bottom: 22px; }
+    h1 { font-size: 2.1rem; font-weight: 800; line-height: 1.2; background: linear-gradient(135deg, #ffffff 30%, #a5b4fc 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; transform: translateZ(65px); margin-bottom: 14px; }
+    p { font-size: 1rem; line-height: 1.6; color: #cbd5e1; transform: translateZ(40px); margin-bottom: 30px; }
+    .btn { display: inline-block; padding: 12px 28px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #ec4899); color: #fff; font-weight: 600; text-decoration: none; transform: translateZ(55px); }
+  </style>
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="card" id="card">
+    <div class="glare" id="glare"></div>
+    <span class="badge">MLOps &amp; Cloud</span>
+    <h1>Zakariae El Haddouchi</h1>
+    <p>Développeur &amp; Ingénieur Passionné — MLOps &amp; AgenticOps.</p>
+    <a href="#" class="btn">Découvrir mon profil</a>
+  </div>
+  <script>
+    const card = document.getElementById('card'), glare = document.getElementById('glare');
+    document.addEventListener('mousemove', (e) => {
+      const r = card.getBoundingClientRect();
+      const rx = -((e.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2)) * 22;
+      const ry = ((e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2)) * 22;
+      card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+      glare.style.background = `radial-gradient(circle at ${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%, rgba(255,255,255,0.28), transparent 65%)`;
+      glare.style.opacity = '1';
+    });
+    document.addEventListener('mouseleave', () => { card.style.transform = 'rotateX(0) rotateY(0)'; glare.style.opacity = '0'; });
+  </script>
+</body>
+</html>
